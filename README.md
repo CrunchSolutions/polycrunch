@@ -1,24 +1,87 @@
 # polycrunch
 
-Portable **PolyReLU** activation library with independent learnable `a` and `b` parameters, split into isolated `numpy`, `torch`, and `cuda` backends.
+Portable **CrunchReLU** activation library — formerly called **PolyReLU** — with
+independent learnable `a` and `b` parameters, split into isolated `numpy`,
+`torch`, and `cuda` backends.
 
-## Mathematical Contract
+> **Naming note (v0.3.0):** PolyReLU was renamed **CrunchReLU** because
+> "PolyReLU" is already used for different things in the literature (e.g.
+> PolyCom, arXiv:2411.03884, and private-inference work such as
+> arXiv:2306.08538). The old names still work as deprecated aliases; see
+> [Naming history](#naming-history).
 
-$$f(x) = \begin{cases} x, & x > 1 \\ x\bigl((1 + a) + x(-a x)\bigr), & -1 \le x \le 1 \\ b(x + 1) - 1, & x < -1 \end{cases}$$
+## Mathematical contract
 
-- **Parameters:** `a` and `b`.
-- **Middle branch:** Horner-nested in `x` without `x^2` notation.
+$$f(x) = \begin{cases}
+x, & x > 1 \\
+x\bigl((1 + a) + x(-ax)\bigr), & -1 \le x \le 1 \\
+b(x + 1) - 1, & x < -1
+\end{cases}$$
+
+- **Parameters:** `a` (cubic curvature in the middle branch) and `b` (slope below −1).
+- **Middle branch:** Horner-nested in `x` (`x * ((1 + a) + x * (-a * x))` = `(1 + a)x - a x³`).
 
 ## Installation
 
-# Core NumPy-only environment
-pip install -e .
+```bash
+pip install polycrunch              # NumPy only
+pip install "polycrunch[torch]"     # + PyTorch autograd and nn.Module
+pip install "polycrunch[cuda]"      # + fused Triton CUDA kernels (fp16 / bf16 / fp32)
+pip install "polycrunch[dev]"       # + test suite
+```
 
-# With PyTorch eager autograd + nn.Module
-pip install -e ".[torch]"
+## Quickstart
 
-# With CUDA Triton kernels (fp16 / bf16 / fp32)
-pip install -e ".[cuda]"
+### NumPy
 
-# Development & test suite
-pip install -e ".[dev]"
+```python
+import numpy as np
+from polycrunch import crunchrelu_np, crunchrelu_np_backward
+
+x = np.linspace(-3, 3, 7)
+y = crunchrelu_np(x, a=0.4, b=0.15)
+dx, da, db = crunchrelu_np_backward(np.ones_like(x), x, a=0.4, b=0.15)
+```
+
+### PyTorch
+
+```python
+import torch
+from polycrunch.torch import CrunchReLU
+
+act = CrunchReLU(init_a=0.0, init_b=0.0)                                  # scalar a, b
+act = CrunchReLU(init_a=0.0, init_b=0.0, per_channel=True, features=768)  # one (a, b) per channel
+
+x = torch.randn(2, 16, 768, requires_grad=True)
+y = act(x)
+y.sum().backward()
+```
+
+`from polycrunch import crunchrelu` dispatches automatically: Torch for
+`torch.Tensor`, NumPy otherwise.
+
+## Backends
+
+| Backend | Entry points |
+|---|---|
+| NumPy | `crunchrelu_np`, `crunchrelu_np_backward` |
+| PyTorch | `crunchrelu_torch`, `CrunchReLU` (`polycrunch.torch`) |
+| CUDA / Triton | `crunchrelu_cuda_forward`, `crunchrelu_cuda_backward`, `crunchrelu_cuda_autograd` (`polycrunch.cuda`) |
+
+`polycrunch.backend_status()` reports which backends are usable.
+
+## Naming history
+
+This activation was first published as **PolyReLU** in `polycrunch` 0.2.0
+(git tag `v0.2.0`, commit `3f1ef6c`). It was renamed to **CrunchReLU** in 0.3.0
+to avoid confusion with unrelated work that uses the same name. See
+[`PROVENANCE.md`](PROVENANCE.md) for the full record.
+
+Every PolyReLU-era name remains importable as a deprecated alias:
+`polyrelu`, `polyrelu_np`, `polyrelu_np_backward`, `polyrelu_torch`,
+`PolyReLU`, `polyrelu_cuda_forward`, `polyrelu_cuda_backward`, and
+`polyrelu_cuda_autograd`. Each emits a `DeprecationWarning` when called.
+
+## License
+
+MIT

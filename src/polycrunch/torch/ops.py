@@ -3,6 +3,8 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
+from .._compat import warn_legacy
+
 
 def _reduce_to_shape(grad: torch.Tensor, target_shape: torch.Size) -> torch.Tensor:
     if grad.shape == target_shape:
@@ -34,7 +36,7 @@ def _can_use_cuda_kernel(x: torch.Tensor, a: torch.Tensor, b: torch.Tensor) -> b
         return False
 
 
-class _PolyReLUEagerFn(torch.autograd.Function):
+class _CrunchReLUEagerFn(torch.autograd.Function):
     @staticmethod
     def forward(ctx, x: torch.Tensor, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
         ctx.save_for_backward(x, a, b)
@@ -76,7 +78,7 @@ class _PolyReLUEagerFn(torch.autograd.Function):
         return dx, da, db
 
 
-def polyrelu_torch(
+def crunchrelu_torch(
     x: torch.Tensor,
     a: torch.Tensor,
     b: torch.Tensor,
@@ -84,13 +86,13 @@ def polyrelu_torch(
 ) -> torch.Tensor:
     """PyTorch autograd entry point with lazy CUDA kernel dispatch."""
     if use_cuda_kernel and _can_use_cuda_kernel(x, a, b):
-        from polycrunch.cuda import polyrelu_cuda_autograd
-        return polyrelu_cuda_autograd(x, a, b)
-    return _PolyReLUEagerFn.apply(x, a, b)
+        from polycrunch.cuda import crunchrelu_cuda_autograd
+        return crunchrelu_cuda_autograd(x, a, b)
+    return _CrunchReLUEagerFn.apply(x, a, b)
 
 
-class PolyReLU(nn.Module):
-    """Trainable PolyReLU activation module with independent a and b parameters."""
+class CrunchReLU(nn.Module):
+    """Trainable CrunchReLU activation (formerly PolyReLU) with learnable a and b."""
 
     def __init__(
         self,
@@ -107,4 +109,31 @@ class PolyReLU(nn.Module):
         self.use_cuda_kernel = use_cuda_kernel
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return polyrelu_torch(x, self.a, self.b, use_cuda_kernel=self.use_cuda_kernel)
+        return crunchrelu_torch(x, self.a, self.b, use_cuda_kernel=self.use_cuda_kernel)
+
+
+# --- Legacy PolyReLU aliases (deprecated since 0.3.0) ---
+
+
+def polyrelu_torch(
+    x: torch.Tensor,
+    a: torch.Tensor,
+    b: torch.Tensor,
+    use_cuda_kernel: bool = True,
+) -> torch.Tensor:
+    """Deprecated PolyReLU-era alias for :func:`crunchrelu_torch`."""
+    warn_legacy("polyrelu_torch", "crunchrelu_torch")
+    return crunchrelu_torch(x, a, b, use_cuda_kernel=use_cuda_kernel)
+
+
+class PolyReLU(CrunchReLU):
+    """Deprecated PolyReLU-era alias for :class:`CrunchReLU` (scalar params only)."""
+
+    def __init__(
+        self,
+        init_a: float = 0.0,
+        init_b: float = 0.0,
+        use_cuda_kernel: bool = True,
+    ) -> None:
+        warn_legacy("PolyReLU", "CrunchReLU")
+        super().__init__(init_a=init_a, init_b=init_b, use_cuda_kernel=use_cuda_kernel)

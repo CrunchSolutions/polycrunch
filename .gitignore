@@ -1,4 +1,3 @@
-@"
 __pycache__/
 *.py[cod]
 dist/
@@ -8,4 +7,3 @@ build/
 .test_env/
 .venv/
 venv/
-"@ | Out-File -FilePath .gitignore -Encoding utf8

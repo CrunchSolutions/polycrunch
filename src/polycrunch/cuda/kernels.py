@@ -2,27 +2,33 @@ from __future__ import annotations
 
 from typing import Tuple
 
+from .._compat import warn_legacy
+
 try:
     import torch
+except ImportError:  # pragma: no cover
+    torch = None  # type: ignore[assignment]
+
+try:
     import triton
     import triton.language as tl
 
     _TRITON_IMPORT_OK = True
 except ImportError:  # pragma: no cover
-    torch = None  # type: ignore[assignment]
     triton = None  # type: ignore[assignment]
     tl = None  # type: ignore[assignment]
     _TRITON_IMPORT_OK = False
 
+# Real torch dtypes whenever torch is available; empty otherwise (CUDA backend
+# cannot be used without torch). Previously this fell back to strings, which
+# could never match a real torch.dtype.
 SUPPORTED_DTYPES = (
-    ("float16", "bfloat16", "float32")
-    if not _TRITON_IMPORT_OK
-    else (torch.float16, torch.bfloat16, torch.float32)
+    (torch.float16, torch.bfloat16, torch.float32) if torch is not None else ()
 )
 
 
 def is_triton_cuda_available() -> bool:
-    if not _TRITON_IMPORT_OK:
+    if not _TRITON_IMPORT_OK or torch is None:
         return False
     return bool(torch.cuda.is_available())
 
@@ -39,7 +45,7 @@ if _TRITON_IMPORT_OK:
         key=["n_elements"],
     )
     @triton.jit
-    def _polyrelu_fwd_kernel(
+    def _crunchrelu_fwd_kernel(
         x_ptr,
         y_ptr,
         a_ptr,
@@ -57,16 +63,15 @@ if _TRITON_IMPORT_OK:
         a = tl.load(a_ptr) if a_is_scalar else tl.load(a_ptr + offsets, mask=mask, other=0.0)
         b = tl.load(b_ptr) if b_is_scalar else tl.load(b_ptr + offsets, mask=mask, other=0.0)
 
-        # Horner-nested cubic middle branch (no x^2 notation): x * ((1 + a) + x * (-a * x))
+        # Horner-nested cubic middle branch: x * ((1 + a) + x * (-a * x))
         mid = x * ((1.0 + a) + x * (-a * x))
         low = b * (x + 1.0) - 1.0
         y = tl.where(x > 1.0, x, tl.where(x < -1.0, low, mid))
 
         tl.store(y_ptr + offsets, y, mask=mask)
 
-
     @triton.jit
-    def _polyrelu_bwd_kernel(
+    def _crunchrelu_bwd_kernel(
         grad_out_ptr,
         x_ptr,
         a_ptr,
@@ -134,12 +139,12 @@ def _prepare_param(param: "torch.Tensor", target_shape: "torch.Size", dtype: "to
     return param.to(dtype=dtype).contiguous(), False
 
 
-def polyrelu_cuda_forward(
+def crunchrelu_cuda_forward(
     x: "torch.Tensor",
     a: "torch.Tensor",
     b: "torch.Tensor",
 ) -> "torch.Tensor":
-    """Fused Triton CUDA forward pass for PolyReLU."""
+    """Fused Triton CUDA forward pass for CrunchReLU."""
     _validate_cuda_inputs(x, a, b)
 
     x_c = x.contiguous()
@@ -152,7 +157,7 @@ def polyrelu_cuda_forward(
     b_buf, b_scalar = _prepare_param(b, x_c.shape, x_c.dtype)
 
     grid = lambda meta: (triton.cdiv(n_elements, meta["BLOCK_SIZE"]),)
-    _polyrelu_fwd_kernel[grid](
+    _crunchrelu_fwd_kernel[grid](
         x_c,
         y,
         a_buf,
@@ -164,7 +169,7 @@ def polyrelu_cuda_forward(
     return y.view_as(x)
 
 
-def polyrelu_cuda_backward(
+def crunchrelu_cuda_backward(
     grad_out: "torch.Tensor",
     x: "torch.Tensor",
     a: "torch.Tensor",
@@ -198,7 +203,7 @@ def polyrelu_cuda_backward(
     if n_elements > 0:
         block_size = 1024
         grid = (triton.cdiv(n_elements, block_size),)
-        _polyrelu_bwd_kernel[grid](
+        _crunchrelu_bwd_kernel[grid](
             g_c,
             x_c,
             a_buf,
@@ -219,3 +224,28 @@ def polyrelu_cuda_backward(
     da_out = da_acc.reshape(a.shape).to(a.dtype) if need_da and da_acc is not None else None
     db_out = db_acc.reshape(b.shape).to(b.dtype) if need_db and db_acc is not None else None
     return dx_out, da_out, db_out
+
+
+# --- Legacy PolyReLU aliases (deprecated since 0.3.0) ---
+
+
+def polyrelu_cuda_forward(x, a, b):
+    """Deprecated PolyReLU-era alias for :func:`crunchrelu_cuda_forward`."""
+    warn_legacy("polyrelu_cuda_forward", "crunchrelu_cuda_forward")
+    return crunchrelu_cuda_forward(x, a, b)
+
+
+def polyrelu_cuda_backward(
+    grad_out,
+    x,
+    a,
+    b,
+    need_dx: bool = True,
+    need_da: bool = True,
+    need_db: bool = True,
+):
+    """Deprecated PolyReLU-era alias for :func:`crunchrelu_cuda_backward`."""
+    warn_legacy("polyrelu_cuda_backward", "crunchrelu_cuda_backward")
+    return crunchrelu_cuda_backward(
+        grad_out, x, a, b, need_dx=need_dx, need_da=need_da, need_db=need_db
+    )

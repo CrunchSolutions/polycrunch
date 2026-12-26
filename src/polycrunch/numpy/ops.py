@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .._compat import warn_legacy
+
 
 def _to_working_arrays(
     x: np.ndarray,
@@ -35,22 +37,22 @@ def _reduce_to_shape(grad: np.ndarray, target_shape: tuple[int, ...]) -> np.ndar
     return grad
 
 
-def polyrelu_np(
+def crunchrelu_np(
     x: np.ndarray,
     a: float | np.ndarray = 0.0,
     b: float | np.ndarray = 0.0,
 ) -> np.ndarray:
-    """Vectorized NumPy PolyReLU forward pass using Horner nesting in x."""
+    """Vectorized NumPy CrunchReLU forward pass (Horner-nested in x)."""
     x_f, a_f, b_f, _ = _to_working_arrays(x, a, b)
 
-    # Horner-nested cubic middle branch (no x^2 notation): x * ((1 + a) + x * (-a * x))
+    # Middle branch: x * ((1 + a) + x * (-a * x)) == (1 + a) * x - a * x^3
     mid = x_f * ((1.0 + a_f) + x_f * (-a_f * x_f))
     low = b_f * (x_f + 1.0) - 1.0
 
     return np.where(x_f > 1.0, x_f, np.where(x_f < -1.0, low, mid))
 
 
-def polyrelu_np_backward(
+def crunchrelu_np_backward(
     grad_out: np.ndarray,
     x: np.ndarray,
     a: float | np.ndarray = 0.0,
@@ -78,3 +80,18 @@ def polyrelu_np_backward(
     da = _reduce_to_shape(da_elem, a_f.shape)
     db = _reduce_to_shape(db_elem, b_f.shape)
     return dx, da, db
+
+
+# --- Legacy PolyReLU aliases (deprecated since 0.3.0) ---
+
+
+def polyrelu_np(x, a=0.0, b=0.0) -> np.ndarray:
+    """Deprecated PolyReLU-era alias for :func:`crunchrelu_np`."""
+    warn_legacy("polyrelu_np", "crunchrelu_np")
+    return crunchrelu_np(x, a, b)
+
+
+def polyrelu_np_backward(grad_out, x, a=0.0, b=0.0):
+    """Deprecated PolyReLU-era alias for :func:`crunchrelu_np_backward`."""
+    warn_legacy("polyrelu_np_backward", "crunchrelu_np_backward")
+    return crunchrelu_np_backward(grad_out, x, a, b)
