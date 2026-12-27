@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 — 2026-12-27
+
+### Changed
+
+- GitHub account renamed from `CrunchSolutions` to `TheAndrewF`. Project URLs
+  (`Repository`, `Changelog`, and the new `Test Suite` link), author metadata,
+  `LICENSE` copyright, and README links now use `TheAndrewF`.
+- No runtime code changes.
+
 ## 0.3.0 — 2026-12-26
 
 ### Renamed

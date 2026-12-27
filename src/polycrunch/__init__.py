@@ -8,7 +8,7 @@ from .numpy import (
     polyrelu_np_backward,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 __all__ = [
     "__version__",
     "backend_status",

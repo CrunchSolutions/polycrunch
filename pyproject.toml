@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "polycrunch"
-version = "0.3.0"
+version = "0.3.1"
 description = "Portable CrunchReLU activation (formerly PolyReLU) with independent (a, b) parameters and NumPy, PyTorch, and CUDA Triton backends."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 authors = [
-    { name = "CrunchSolutions" },
+    { name = "TheAndrewF" },
 ]
 keywords = ["activation-function", "crunchrelu", "polyrelu", "numpy", "pytorch", "triton", "cuda"]
 classifiers = [
@@ -33,8 +33,9 @@ cuda = ["torch>=2.2", "triton>=3.0"]
 dev = ["pytest>=8.0"]
 
 [project.urls]
-Repository = "https://github.com/CrunchSolutions/polycrunch"
-Changelog = "https://github.com/CrunchSolutions/polycrunch/blob/main/CHANGELOG.md"
+Repository = "https://github.com/TheAndrewF/polycrunch"
+Changelog = "https://github.com/TheAndrewF/polycrunch/blob/main/CHANGELOG.md"
+"Test Suite" = "https://github.com/TheAndrewF/CrunchReLU-Test-Suite"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/polycrunch"]

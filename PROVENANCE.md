@@ -14,6 +14,8 @@ original name.
 | 2026-12-26 18:30 | Initial commit `3f1ef6c` — "Initial release v0.2.0" |
 | 2026-12-26 | Tag `v0.2.0` marks the final PolyReLU-named release |
 | 2026-12-26 | `polycrunch` 0.3.0 renames the activation to **CrunchReLU** |
+| 2026-12-27 | GitHub account renamed from `CrunchSolutions` to `TheAndrewF`; repository is now `TheAndrewF/polycrunch` (old repository URLs redirect) |
+| 2026-12-27 | `polycrunch` 0.3.1 refreshes PyPI metadata (project URLs, author, README links) to `TheAndrewF` |
 
 ## Why the rename
 

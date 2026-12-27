@@ -9,6 +9,9 @@ independent learnable `a` and `b` parameters, split into isolated `numpy`,
 > PolyCom, arXiv:2411.03884, and private-inference work such as
 > arXiv:2306.08538). The old names still work as deprecated aliases; see
 > [Naming history](#naming-history).
+>
+> **Source:** [github.com/TheAndrewF/polycrunch](https://github.com/TheAndrewF/polycrunch) ·
+> **Test suite:** [CrunchReLU-Test-Suite](https://github.com/TheAndrewF/CrunchReLU-Test-Suite)
 
 ## Mathematical contract
 
@@ -75,7 +78,7 @@ y.sum().backward()
 This activation was first published as **PolyReLU** in `polycrunch` 0.2.0
 (git tag `v0.2.0`, commit `3f1ef6c`). It was renamed to **CrunchReLU** in 0.3.0
 to avoid confusion with unrelated work that uses the same name. See
-[`PROVENANCE.md`](PROVENANCE.md) for the full record.
+[`PROVENANCE.md`](https://github.com/TheAndrewF/polycrunch/blob/main/PROVENANCE.md) for the full record.
 
 Every PolyReLU-era name remains importable as a deprecated alias:
 `polyrelu`, `polyrelu_np`, `polyrelu_np_backward`, `polyrelu_torch`,
