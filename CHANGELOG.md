@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 — 2026-12-27
+
+### Changed
+
+- **`pip install polycrunch` now installs all backends and test dependencies
+  by default:** `numpy>=1.26`, `torch>=2.2`, `pytest>=8.0`, plus
+  `triton>=3.0` on Linux and `triton-windows>=3.1` on Windows (Triton is not
+  available on macOS). The `[torch]`, `[cuda]`, and `[dev]` extras remain as
+  backwards-compatible aliases; the `[cuda]` extra now uses the same
+  platform markers.
+- Tests moved from `tests/` into `polycrunch.tests` and are shipped in the
+  wheel; run them with `python -m pytest --pyargs polycrunch.tests`.
+- README installation instructions updated for the all-inclusive default
+  install.
+
 ## 0.3.1 — 2026-12-27
 
 ### Changed

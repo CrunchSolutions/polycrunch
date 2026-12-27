@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "polycrunch"
-version = "0.3.1"
+version = "0.4.0"
 description = "Portable CrunchReLU activation (formerly PolyReLU) with independent (a, b) parameters and NumPy, PyTorch, and CUDA Triton backends."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -25,11 +25,21 @@ classifiers = [
 ]
 dependencies = [
     "numpy>=1.26",
+    "torch>=2.2",
+    "triton>=3.0; sys_platform == 'linux'",
+    "triton-windows>=3.1; sys_platform == 'win32'",
+    "pytest>=8.0",
 ]
 
 [project.optional-dependencies]
+# Kept for backwards compatibility. The default install now includes every
+# backend and the test dependencies; these extras simply re-state them.
 torch = ["torch>=2.2"]
-cuda = ["torch>=2.2", "triton>=3.0"]
+cuda = [
+    "torch>=2.2",
+    "triton>=3.0; sys_platform == 'linux'",
+    "triton-windows>=3.1; sys_platform == 'win32'",
+]
 dev = ["pytest>=8.0"]
 
 [project.urls]
@@ -41,5 +51,6 @@ Changelog = "https://github.com/TheAndrewF/polycrunch/blob/main/CHANGELOG.md"
 packages = ["src/polycrunch"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["src/polycrunch/tests"]
+pythonpath = ["src"]
 addopts = "-ra"

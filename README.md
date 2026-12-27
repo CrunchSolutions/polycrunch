@@ -27,10 +27,27 @@ b(x + 1) - 1, & x < -1
 ## Installation
 
 ```bash
-pip install polycrunch              # NumPy only
-pip install "polycrunch[torch]"     # + PyTorch autograd and nn.Module
-pip install "polycrunch[cuda]"      # + fused Triton CUDA kernels (fp16 / bf16 / fp32)
-pip install "polycrunch[dev]"       # + test suite
+pip install polycrunch
+```
+
+The default install includes **every backend and the test dependencies**:
+
+- `numpy` — NumPy reference backend
+- `torch` — PyTorch autograd and `nn.Module`
+- Triton CUDA kernels (`fp16` / `bf16` / `fp32`): `triton` on Linux,
+  `triton-windows` on Windows (no Triton package is installed on macOS)
+- `pytest` — to run the bundled tests
+
+The old extras (`polycrunch[torch]`, `polycrunch[cuda]`, `polycrunch[dev]`)
+are still accepted for backwards compatibility. CUDA execution additionally
+requires a compatible NVIDIA driver and a CUDA-enabled PyTorch build; on
+Windows, install a CUDA PyTorch build from the PyTorch index if the default
+wheel is CPU-only.
+
+Run the installed test suite with:
+
+```bash
+python -m pytest --pyargs polycrunch.tests
 ```
 
 ## Quickstart
